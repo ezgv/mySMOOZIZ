@@ -146,12 +146,12 @@ var Engine = (function (D) {
       var nutLike = (ing.cat === 'oleagineux' && ing.id !== 'chia') || ing.traces ||
         contains.some(function (k) { return k === 'arachide' || k === UNSPECIFIED_NUT || has(D.NUT_KEYS, k); }) ||
         (ing.custom && /(^| )(muesli|granola|praline|nougat|noix(?! de coco))/.test(normalize(ing.name)));
-      if (nutLike) return 'prudence : risque de traces';
+      if (nutLike) return 'risque de traces';
     }
 
     if (ing.custom) {
       var unchecked = signature(profile).some(function (s) { return !has(ing.verified, s); });
-      if (unchecked) return 'à revérifier pour vos allergies';
+      if (unchecked) return 'à revérifier pour tes allergies';
     }
     return null;
   }
@@ -214,7 +214,7 @@ var Engine = (function (D) {
   function build(sel, size, profile, name) {
     if (!profile.confirmed) throw new Error('profil non confirmé');
     if (!sel.base || !sel.produce.length) throw new Error('sélection incomplète');
-    if (sel.base === NO_BASE && !canSkipBase(sel.produce)) throw new Error('base obligatoire avec un seul ingrédient');
+    if (sel.base === NO_BASE && !canSkipBase(sel.produce, sel.nuts.length + sel.options.length)) throw new Error('base obligatoire avec un seul ingrédient');
     var ex = exclusions(profile);
     if (!allowed(sel, profile, ex)) throw new Error('ingrédient exclu');
     var get = function (id) { return find(id, profile); };
@@ -326,13 +326,13 @@ var Engine = (function (D) {
 
   function isJuicy(produce) { return produce.some(function (id) { return has(JUICY, id); }); }
 
-  /* Un seul fruit ou légume : la base est obligatoire. */
-  function canSkipBase(produce) { return produce.length >= 2; }
+  /* Un seul ingrédient au total : la base est nécessaire. Dès deux ingrédients (au moins un fruit ou légume), elle devient facultative. */
+  function canSkipBase(produce, more) { return produce.length >= 1 && produce.length + (more || 0) >= 2; }
 
   /* Choix réellement appliqué. choice vaut null tant que la personne n’a rien touché ;
      « auto » (l’appli choisit), « sans » ou une base choisie à la main sont conservés. */
-  function effectiveBase(choice, produce, profile) {
-    var skip = canSkipBase(produce);
+  function effectiveBase(choice, produce, profile, more) {
+    var skip = canSkipBase(produce, more);
     if (choice === NO_BASE && skip) return NO_BASE;
     if (choice && choice !== 'auto' && choice !== NO_BASE) return choice;
     if (!choice && skip && isJuicy(produce)) return NO_BASE;
@@ -341,7 +341,7 @@ var Engine = (function (D) {
   }
 
   function compose(sel, size, profile) {
-    var base = effectiveBase(sel.base, sel.produce, profile);
+    var base = effectiveBase(sel.base, sel.produce, profile, sel.nuts.length + sel.options.length);
     if (base === 'auto') base = baseChoices(sel.produce, profile)[0];
     if (!base) return null;
     var full = { produce: sel.produce, nuts: sel.nuts, base: base, options: sel.options };
