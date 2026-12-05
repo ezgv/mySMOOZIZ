@@ -3,7 +3,7 @@
   'use strict';
 
   var KEY = 'mysmooziz:profil:v1';
-  var VERSION = 'version 2.1';
+  var VERSION = 'version 2.3';
   var PAGE = 30;
   var MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   var SWATCHES = ['#f87217', '#4de800', '#d61e33', '#3ddff3', '#6495ed', '#ffd62e', '#a77bd1', '#e9dcbc'];
@@ -390,10 +390,11 @@
     var mail = 'mailto:?subject=' + encodeURIComponent(recipe.name + ' (mySMOOZIZ)') + '&body=' + encodeURIComponent(text);
     return h('div', { class: 'actions', role: 'group', 'aria-label': 'Garder ou partager cette recette' },
       button((fav ? '♥ ' : '♡ ') + (fav ? 'Dans mes favoris' : 'Ajouter aux favoris'), 'act' + (fav ? ' on' : ''), function () { toggleFav(recipe); }, { 'aria-pressed': String(fav), 'data-key': 'fav' }),
-      navigator.share ? button('Partager', 'act', function () {
-        navigator.share({ title: recipe.name, text: text }).catch(function () { /* partage annulé */ });
-      }, { 'data-key': 'share' }) : null,
-      h('a', { href: mail, class: 'act', 'data-key': 'mail' }, 'Envoyer par e-mail'));
+      button('Partager', 'act', function () {
+        /* Sans menu de partage sur l'appareil, repli sur le courriel. */
+        if (navigator.share) navigator.share({ title: recipe.name, text: text }).catch(function () { /* partage annulé */ });
+        else window.location.href = mail;
+      }, { 'data-key': 'share' }));
   }
 
   function recipeView(recipe, animate) {
@@ -453,12 +454,13 @@
         h('img', { src: 'photo.jpg', alt: 'Quatre smoothies colorés dans des bocaux avec des pailles rayées', width: 780, height: 1040 }),
         h('h1', {}, 'On mixe quoi aujourd’hui ?')),
       h('div', { class: 'doors' },
-        door('door-compose', 'Composer mon mélange', 'Choisis 1 à 4 fruits ou légumes', function () { ui.step = 0; go('composer'); }, 'orange'),
-        door('door-ideas', 'Des idées recettes', RECIPES.length + ' recettes, selon tes allergies', function () { go('idees'); }, 'kiwi'),
+        door('door-compose', 'Composer mon mélange', 'Fruits, légumes, base, oléagineux…', function () { ui.step = 0; go('composer'); }, 'orange'),
+        door('door-ideas', 'Des idées recettes', RECIPES.length + ' recettes', function () { go('idees'); }, 'kiwi'),
         door('door-surprise', 'Surprends-moi !', 'Une recette au hasard', surpriseMe, 'fraise')),
       inSeason.length ? h('section', { class: 'season-strip' },
         h('h2', {}, 'De saison en ' + MONTHS[MONTH]),
-        h('ul', {}, inSeason.map(function (i) { return h('li', {}, dot(i.color), i.name); }))) : null);
+        h('ul', {}, inSeason.map(function (i) { return h('li', {}, dot(i.color), i.name); }))) : null,
+      h('p', { class: 'home-note' }, 'Définis tes allergies et tes préférences dans ton profil.'));
   }
 
   /* ---------- composer : une étape par type d'ingrédient ---------- */
@@ -614,7 +616,7 @@
       title = 'Ajoute des oléagineux ou des graines'; hint = 'Facultatif, ' + Engine.LIMITS.nuts + ' maximum.';
       body = chipGroup('nuts', 'oleagineux');
     } else {
-      title = 'Ajoute des options'; hint = 'Facultatif, ' + Engine.LIMITS.options + ' maximum.';
+      title = 'Ajoute des options'; hint = 'Facultatif, autant que tu veux.';
       body = chipGroup('options', 'option');
     }
 

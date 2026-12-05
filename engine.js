@@ -8,7 +8,7 @@ var Engine = (function (D) {
     { ml: 600, label: 'Moyen', detail: '60 cl' },
     { ml: 1000, label: 'Grand', detail: '1 L' }
   ];
-  var LIMITS = { produce: 4, nuts: 2, options: 2 };
+  var LIMITS = { produce: 4, nuts: 2, options: 99 };
   var LATEX_ITEMS = ['banane', 'kiwi', 'avocat'];
   var UNSPECIFIED_NUT = 'coque';
 
