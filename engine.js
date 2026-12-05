@@ -31,7 +31,7 @@ var Engine = (function (D) {
 
   function defaultProfile() {
     return { version: 1, confirmed: false, allergens: [], items: [], caution: true,
-      likes: [], dislikes: [], hidden: [], custom: [], size: 330, nextId: 1 };
+      likes: [], dislikes: [], hidden: [], custom: [], size: 330, nextId: 1, favs: [] };
   }
 
   function isStrings(a) { return Array.isArray(a) && a.every(function (s) { return typeof s === 'string'; }); }
@@ -60,6 +60,11 @@ var Engine = (function (D) {
     if (!p.items.every(function (id) { return ids[id]; })) return null;
     if (!SIZES.some(function (s) { return s.ml === p.size; })) p.size = 330;
     if (typeof p.nextId !== 'number') p.nextId = p.custom.length + 1;
+    /* Favoris : liste absente des anciens profils. Une entrée illisible est écartée, jamais le profil entier. */
+    if (!Array.isArray(p.favs)) p.favs = [];
+    p.favs = p.favs.filter(function (f) {
+      return f && typeof f.name === 'string' && f.sel && isStrings(f.sel.produce) && isStrings(f.sel.nuts) && isStrings(f.sel.options) && typeof f.sel.base === 'string';
+    }).slice(0, 100);
     return p;
   }
 

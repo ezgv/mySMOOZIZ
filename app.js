@@ -3,7 +3,7 @@
   'use strict';
 
   var KEY = 'mysmooziz:profil:v1';
-  var VERSION = 'version 2.0';
+  var VERSION = 'version 2.1';
   var PAGE = 30;
   var MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   var SWATCHES = ['#f87217', '#4de800', '#d61e33', '#3ddff3', '#6495ed', '#ffd62e', '#a77bd1', '#e9dcbc'];
@@ -361,6 +361,41 @@
       note ? h('small', {}, note) : null);
   }
 
+  /* ---------- favoris et partage ---------- */
+
+  function favKey(r) { return r.name + '|' + JSON.stringify(r.sel); }
+  function favIndex(r) { for (var n = 0; n < profile.favs.length; n++) if (favKey(profile.favs[n]) === favKey(r)) return n; return -1; }
+
+  function toggleFav(r) {
+    var n = favIndex(r);
+    if (n === -1) profile.favs.unshift({ name: r.name, sel: { produce: r.sel.produce.slice(), nuts: r.sel.nuts.slice(), base: r.sel.base, options: r.sel.options.slice() } });
+    else profile.favs.splice(n, 1);
+    save(); render();
+  }
+
+  function recipeText(recipe) {
+    var volume = Engine.SIZES.filter(function (z) { return z.ml === recipe.size; })[0];
+    var c = Engine.calories(recipe, profile, table());
+    var lines = [recipe.name, 'Pour ' + volume.detail + (c.kcal === null ? '' : ' · environ ' + (Math.round(c.kcal / 10) * 10) + ' kcal'), '', 'Ingrédients :'];
+    recipe.items.forEach(function (item) { lines.push('- ' + ing(item.id).name + ' : ' + Engine.formatQty(item)); });
+    lines.push('', 'Préparation :');
+    steps(recipe).forEach(function (t, n) { lines.push((n + 1) + '. ' + t); });
+    lines.push('', 'Pense à lire l’étiquette de chaque produit et à tenir compte des allergies de la personne qui boit.', 'Recette composée avec mySMOOZIZ : ' + location.href.split('#')[0]);
+    return lines.join('\n');
+  }
+
+  function shareBar(recipe) {
+    var fav = favIndex(recipe) !== -1;
+    var text = recipeText(recipe);
+    var mail = 'mailto:?subject=' + encodeURIComponent(recipe.name + ' (mySMOOZIZ)') + '&body=' + encodeURIComponent(text);
+    return h('div', { class: 'actions', role: 'group', 'aria-label': 'Garder ou partager cette recette' },
+      button((fav ? '♥ ' : '♡ ') + (fav ? 'Dans mes favoris' : 'Ajouter aux favoris'), 'act' + (fav ? ' on' : ''), function () { toggleFav(recipe); }, { 'aria-pressed': String(fav), 'data-key': 'fav' }),
+      navigator.share ? button('Partager', 'act', function () {
+        navigator.share({ title: recipe.name, text: text }).catch(function () { /* partage annulé */ });
+      }, { 'data-key': 'share' }) : null,
+      h('a', { href: mail, class: 'act', 'data-key': 'mail' }, 'Envoyer par e-mail'));
+  }
+
   function recipeView(recipe, animate) {
     if (!Engine.assertSafe(recipe, profile)) {
       return h('div', { class: 'empty', role: 'alert' },
@@ -374,6 +409,7 @@
     var deco = garnishFor(recipe);
     return h('article', { class: 'recipe' },
       h('h1', {}, recipe.name),
+      shareBar(recipe),
       sizePicker(),
       calorieLine(recipe, volume.detail),
       h('p', { class: 'energy-line' }, energyBadge(recipe.sel, recipe.size === 330 ? null : 'Catégorie établie pour un verre de 33 cl')),
@@ -592,20 +628,21 @@
     var bar = h('div', { class: 'steps-bar' },
       noteSoft ? h('p', { class: 'soft', role: 'status' }, 'Sans ingrédient juteux, une base est conseillée. Tu peux t’en passer.') : null,
       ready && !canMix ? h('p', { class: 'no-base', role: 'alert' }, 'Aucune base disponible') : null,
-      ready && canMix && !last ? button('Voir mon mélange (' + total + ' ingrédient' + (total > 1 ? 's' : '') + ')', 'mix-link', mix, { 'data-key': 'mix' }) : null,
       h('div', { class: 'steps-row' },
         button([s('svg', { viewBox: '0 0 24 24', width: 16, height: 16, fill: 'none', stroke: '#fff', 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, s('path', { d: 'M15 5l-7 7 7 7' })), 'Retour'],
           'btn', function () { if (ui.step === 0) go('accueil'); else { ui.step--; render(); window.scrollTo(0, 0); } }, { 'data-key': 'prev' }),
         last ? (canMix ? button('Voir mon mélange', 'btn', mix, { 'data-key': 'mix2' }) : h('span', { class: 'hint' }, 'Choisis au moins un fruit ou un légume'))
           : button(nextLabel, 'btn', function () { ui.step++; render(); window.scrollTo(0, 0); }, { 'data-key': 'next' })),
-      total ? button('Tout désélectionner', 'link-btn', function () { ui.pick = { produce: [], nuts: [], base: null, options: [] }; ui.step = 0; render(); }, { 'data-key': 'clearpick' }) : null);
+      ready && canMix && !last ? button('Voir mon mélange (' + total + ' ingrédient' + (total > 1 ? 's' : '') + ')', 'mix-link', mix, { 'data-key': 'mix' }) : null);
 
     return h('div', { class: 'compose' },
       h('div', { class: 'stepper' }, STEPS.map(function (st, n) {
         return button([h('i', {}), st.label], n === ui.step ? 'on' : (n < ui.step ? 'done' : ''), function () { ui.step = n; render(); window.scrollTo(0, 0); },
           { 'aria-current': n === ui.step ? 'step' : null, 'data-key': 'step' + n });
       })),
-      h('h1', {}, title), h('p', { class: 'counter hint' }, hint),
+      h('h1', {}, title),
+      h('div', { class: 'hintrow' }, h('p', { class: 'counter hint' }, hint),
+        total ? button('Tout désélectionner', 'link-btn clear', function () { ui.pick = { produce: [], nuts: [], base: null, options: [] }; ui.step = 0; render(); }, { 'data-key': 'clearpick' }) : null),
       step.key === 'fruit' || step.key === 'legume' ? segmented('Tri', [{ value: 'alpha', label: 'De A à Z' }, { value: 'season', label: 'Par saison' }], ui.composeSort, function (v) { ui.composeSort = v; render(); }) : null,
       body,
       h('div', { style: 'height:9rem', 'aria-hidden': 'true' }),
@@ -683,6 +720,7 @@
 
     return h('div', {},
       h('h1', {}, 'Des idées recettes'),
+      button('♥ Mes favoris (' + profile.favs.length + ')', 'link-btn fav-link', function () { go('favoris'); }, { 'data-key': 'favlink' }),
       segmented('Filtre', [{ value: false, label: 'Toutes' }, { value: true, label: 'De saison' }], f.season, function (v) { f.season = v; changed(); }),
       h('div', { class: 'filters', role: 'group', 'aria-label': 'Filtres' },
         h('label', { class: 'field' }, 'Filtrer sur un ingrédient',
@@ -709,6 +747,31 @@
         h('div', { class: 'empty' }, h('p', {}, 'Aucune recette ne réunit ces critères. Retire un filtre ou compose ton mélange.'),
           button('Composer mon mélange', 'btn btn-green', function () { go('composer'); })),
       filtered.length > f.shown ? button('Afficher plus de recettes (' + (filtered.length - f.shown) + ' restantes)', 'btn btn-cyan btn-wide', function () { f.shown += PAGE; render(); }, { 'data-key': 'more' }) : null);
+  }
+
+  /* ---------- favoris ---------- */
+
+  function favoritesView() {
+    var items = profile.favs.map(function (f, n) {
+      var built = null;
+      try {
+        built = Engine.build(f.sel, profile.size, profile, f.name);
+        if (!Engine.assertSafe(built, profile)) built = null;
+      } catch (err) { built = null; }
+      if (!built) {
+        return h('li', { class: 'fav-gone' }, h('strong', {}, f.name), h('small', {}, 'N’est plus compatible avec tes allergies, tes goûts ou tes ingrédients retirés.'),
+          button('Retirer des favoris', 'link-btn', function () { profile.favs.splice(n, 1); save(); render(); }, { 'data-key': 'favdrop' + n }));
+      }
+      var liked = false;
+      var card = button([glass(built, 'glass-mini'), h('span', {}, h('strong', {}, f.name), h('span', {}, shortList(f.sel).join(', ')), energyBadge(f.sel))],
+        'card', function () { ui.recipe = built; go('recette'); }, { 'data-key': 'f' + n });
+      card.style.setProperty('--tint-bg', '#ffd3d8');
+      return h('li', {}, card);
+    });
+    return h('div', {}, backButton(), h('h1', {}, 'Mes favoris'),
+      items.length ? h('ul', { class: 'cards' }, items) :
+        h('div', { class: 'empty' }, h('p', {}, 'Pas encore de favori. Ouvre une recette et touche « Ajouter aux favoris ».'),
+          button('Voir les idées recettes', 'btn', function () { go('idees'); })));
   }
 
   /* ---------- surprise ---------- */
@@ -1019,7 +1082,7 @@
   /* ---------- rendu ---------- */
 
   var VIEWS = {
-    accueil: homeView, composer: composeView, idees: ideasView, surprise: surpriseView,
+    accueil: homeView, composer: composeView, idees: ideasView, favoris: favoritesView, surprise: surpriseView,
     ingredients: profileView, ajouter: formView, profil: profileView,
     recette: function () {
       if (!ui.recipe) return ideasView();
@@ -1046,7 +1109,7 @@
       chrome && storageNote ? h('p', { class: 'error', role: 'alert' }, storageNote) : '',
       chrome ? allergyBanner() : '',
       h('main', {}, content),
-      chrome && r !== 'composer' ? nav(r) : '');
+      chrome && r !== 'composer' ? nav(r === 'favoris' || r === 'recette' ? 'idees' : r) : '');
     fitChips();
     window.scrollTo(0, y);
     if (focus) {
