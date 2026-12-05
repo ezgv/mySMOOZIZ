@@ -1,4 +1,4 @@
-# mySMOOZIZ 2.3
+# mySMOOZIZ 2.4
 
 Application de recettes de smoothies qui tient compte des goûts et des allergies.
 Les réglages de chaque personne restent dans son navigateur.
@@ -7,7 +7,7 @@ Les réglages de chaque personne restent dans son navigateur.
 
 À faire de préférence depuis un ordinateur.
 
-1. Décompresser `mySMOOZIZ-2.3.zip`.
+1. Décompresser `mySMOOZIZ-2.4.zip`.
 2. Sur github.com, créer un dépôt public nommé `mysmooziz`.
 3. Dans le dépôt : « Add file », puis « Upload files ». Déposer tous les fichiers du dossier (pas le dossier lui-même, pas le zip). Valider avec « Commit changes ».
 4. Ouvrir « Settings », puis « Pages ». Dans « Build and deployment », choisir « Deploy from a branch », branche `main`, dossier `/ (root)`, puis « Save ».

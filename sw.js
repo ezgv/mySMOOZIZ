@@ -1,7 +1,7 @@
 /* Fonctionnement hors connexion. En ligne, la dernière version publiée est toujours prise en priorité.
    Les noms de cache commencent par « mysmooziz- » : les autres applications hébergées
    sur la même adresse github.io ne sont jamais touchées. */
-var CACHE = 'mysmooziz-2.3';
+var CACHE = 'mysmooziz-2.4';
 var FILES = ['./', 'index.html', 'style.css', 'season.js', 'calories.js', 'data.js', 'engine.js', 'pictos.js', 'logo.js', 'photo.jpg', 'app.js', 'manifest.webmanifest',
   'josefin.woff2', 'smooziz-sans.woff2', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 

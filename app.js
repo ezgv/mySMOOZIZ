@@ -3,7 +3,7 @@
   'use strict';
 
   var KEY = 'mysmooziz:profil:v1';
-  var VERSION = 'version 2.3';
+  var VERSION = 'version 2.4';
   var PAGE = 30;
   var MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   var SWATCHES = ['#f87217', '#4de800', '#d61e33', '#3ddff3', '#6495ed', '#ffd62e', '#a77bd1', '#e9dcbc'];
@@ -594,7 +594,7 @@
       var list = sorted(all.filter(function (i) { return i.cat === step.key && !off[tint(i)]; }));
       var full = pick.produce.length >= Engine.LIMITS.produce;
       title = 'Choisis tes ingrédients';
-      hint = (step.key === 'fruit' ? 'Commence par tes fruits. ' : 'Ajoute des légumes si tu veux. ') + '1 à ' + Engine.LIMITS.produce + ' fruits ou légumes en tout · ' + pick.produce.length + ' choisi' + (pick.produce.length > 1 ? 's' : '') + '.';
+      hint = (step.key === 'fruit' ? 'Commence par tes fruits. ' : 'Ajoute des légumes si tu veux. ') + 'Autant de fruits et légumes que tu veux · ' + pick.produce.length + ' choisi' + (pick.produce.length > 1 ? 's' : '') + '.';
       body = [
         fams.length > 1 ? h('div', { class: 'fams', role: 'group', 'aria-label': 'Afficher' }, fams.map(function (f) {
           var l = h('label', { class: 'fam tint-' + f[0] }, h('input', { type: 'checkbox', checked: !off[f[0]], 'data-key': 'fam' + f[0], onchange: function (e) { off[f[0]] = !e.target.checked; render(); } }), f[1]);
